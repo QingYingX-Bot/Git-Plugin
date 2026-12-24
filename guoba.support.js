@@ -82,6 +82,8 @@ function loadSubscriptionRows() {
     const instance = ref.instance || ''
     const displayFullName = instance ? `${instance} ${ref.fullName || `${owner}/${repo}`}` : (ref.fullName || `${owner}/${repo}`)
     const repoToken = store.getRepoToken(item.key)
+    const groups = []
+    const friends = []
     for (const origin of (item.subscribers || [])) {
       // Parse origin format: "bot_id:type:id" or "type:id"
       const parts = String(origin).split(':')
@@ -96,19 +98,19 @@ function loadSubscriptionRows() {
         type = parts[0]
         id = parts[1]
       }
-      const isGroup = type === 'group'
-      const isPrivate = type === 'private'
       // Store with bot_id prefix if available
-      const groupValue = botId ? `${botId}:${id}` : id
-      const friendValue = botId ? `${botId}:${id}` : id
-      rows.push({
-        platform: ref.platform || '',
-        fullName: displayFullName,
-        groups: isGroup ? [groupValue] : [],
-        friends: isPrivate ? [friendValue] : [],
-        token: repoToken
-      })
+      const value = botId ? `${botId}:${id}` : id
+      if (type === 'group') groups.push(value)
+      else if (type === 'private') friends.push(value)
     }
+    // One row per repo; all of its groups and friends share the row
+    rows.push({
+      platform: ref.platform || '',
+      fullName: displayFullName,
+      groups: [...new Set(groups)],
+      friends: [...new Set(friends)],
+      token: repoToken
+    })
   }
   return rows
 }
